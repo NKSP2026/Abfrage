@@ -1,3 +1,9 @@
+Version 5.3 – Einsatztext (Testversion)
+- Alle Einsatzarten verwenden die beantworteten sichtbaren Fragen für den Einsatztext.
+- Keine Begrenzung auf 11 Angaben oder 520 Zeichen.
+- Explizite Befundtexte für ausgewählte geprüfte Frageformulierungen; sonst neutrale Frage-Antwort-Wiedergabe.
+- Keine fachliche Freigabe; keine vollständige individuelle Sprachzuordnung. Nur Testbetrieb.
+
 Version 5.2 – Änderungsprotokoll
 ================================
 

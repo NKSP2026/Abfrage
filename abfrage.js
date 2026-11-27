@@ -1672,11 +1672,41 @@ function dispatchText55(resources,reasons,stichwort){
   if(answers.abfrage_bemerkung)add(`Zusatz: ${answers.abfrage_bemerkung}`);
   return [...new Set(parts)].join(" – ")||"Einsatz – weitere Angaben nicht verfügbar";
 }
+
+// V5.7: descriptive clauses, polarity preserved even for negatively worded questions.
+function dispatchClause57(text){
+  let t=String(text||'').trim().replace(/Mehrere Antworten möglich\.?$/i,'').trim().replace(/[?!]+$/,'');
+  const lower=x=>x.charAt(0).toLowerCase()+x.slice(1);
+  let m=t.match(/^(Besteht|Bestehen|Gibt es|Gab es|Liegt|Liegen) (.+)$/i);
+  if(m){let x=m[2]; if(/^lieg/i.test(m[1]))x=x.replace(/ vor$/,''); return x;}
+  m=t.match(/^(Ist|Sind|War|Waren|Hat|Haben|Kann|Können|Wurde|Wurden|Wird|Werden|Atmet|Reagiert|Nimmt|Begann|Begannen|Bekommt|Krampft|Strahlen|Tritt|Muss|Befindet sich|Befinden sich|Dauert|Verändert sich|Konnte|Raucht|Breitet sich|Wechseln) (.+)$/i);
+  if(m){
+    const verb=lower(m[1]), rest=m[2];
+    const subject=rest.match(/^((?:die|der|das|eine|ein|mehrere|weitere|beide)\s+\S+|Personen|Kinder|Lippen\/Gesicht)\s+(.+)$/i);
+    if(subject)return subject[1]+' '+verb+' '+subject[2];
+    return rest+' ('+verb+')';
+  }
+  return t.replace(/^(Wie|Welche[rns]?|Welches|Wo|Was|Warum|Um welche)\s+/i,'Angabe: ');
+}
+function dispatchFact57(q,v){
+  const t=String(q.text||'').trim().replace(/[?!]+$/,'');
+  const exact=dispatchSourceTexts[q.id]===t||medicalDispatch54[q.id]?.[0]===q.text;
+  const status=v==='Ja'?0:v==='Nein'?1:/^(unklar|unsicher|unbekannt|nicht bekannt)/i.test(String(v))?2:-1;
+  if(exact&&dispatchLabels[q.id]&&status>=0)return dispatchLabels[q.id][status];
+  const entry=medicalDispatch54[q.id];
+  let label=exact&&(dispatchNeutralLabels[q.id]||(entry?.[2]==='label'?entry[1]:null));
+  if(!label)label=dispatchClause57(t);
+  if(status===0)return label;
+  if(status===1)return 'Verneint: '+label;
+  if(status===2)return 'Unklar: '+label;
+  const value=Array.isArray(v)?v.join(', '):typeof v==='object'?JSON.stringify(v):String(v);
+  return label+': '+value;
+}
 // V5.6: gemeinsame Kurztext-Ausgabe; unbekannte Katalogformulierungen bleiben explizit.
 function dispatchText(resources,reasons,stichwort){
   if(category==='medizin' && answers.med_grund==='Geburt / Schwangerschaft') return dispatchText55(resources,reasons,stichwort);
   const prefix=stichwort?.name||stichwort?.code||'Einsatz';
-  const old=dispatchText55(resources,reasons,stichwort).split(' – ');
+  
   const qs=dispatchQuestions55();
   const active=qs.filter(q=>visible(q)&&Object.prototype.hasOwnProperty.call(answers,q.id));
   const used=new Set(), main=[], extra=[], negatives=[], uncertain=[];
@@ -1721,10 +1751,14 @@ function dispatchText(resources,reasons,stichwort){
     if(v==='Ja'&&label){push(critical?main:extra,label.replace(/^Zusätzlich /i,''));continue;}
     if(v==='Nein'&&label){push(negatives,label);continue;}
     if(/^(unklar|unsicher|unbekannt)/i.test(String(v))&&label){push(uncertain,label);continue;}
-    if(mapped){push(v==='Nein'?negatives:v==='Ja'?(critical?main:extra):uncertain,dispatchCompactFact55(q,v));continue;}
+    if(mapped){push(critical?main:extra,dispatchCompactFact55(q,v));continue;}
     if(q.id==='med_grund'||q.id==='erkrankung_typ'){push(main,String(v));continue;}
-    const fact=dispatchCompactFact55(q,v);
-    if(fact)push(critical?main:extra,fact);
+    const fact=dispatchFact57(q,v);
+    if(fact) {
+      if(fact.startsWith('Verneint: '))push(negatives,fact.slice(10));
+      else if(fact.startsWith('Unklar: '))push(uncertain,fact.slice(8));
+      else push(critical?main:extra,fact);
+    }
   }
   const sentences=[];
   if(patient||main.length)sentences.push([patient,join(main)].filter(Boolean).join(', '));

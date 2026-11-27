@@ -934,3 +934,10 @@ Version 5.6 – Testversion
 - Bekannte Befundlabels werden gruppiert; negative und unklare Antworten bleiben erhalten. Nicht eindeutig zugeordnete Fragen behalten ihren Kontext.
 - Keine vollständige individuelle sprachliche Zuordnung aller Katalogfragen; Browserprüfung und fachliche Freigabe ausstehend. Nur Testbetrieb.
 - Alarmierungsregeln, Firebase und Abfrageprotokoll unverändert.
+
+
+Version 5.7 – technische Testversion
+- Gemeinsame Kurztextlogik erweitert: beschreibende Formulierungen statt Fragezitate, negative und unklare Antworten getrennt.
+- Vorhandene explizite Befundzuordnungen und Schwangerschaftspfad bleiben erhalten.
+- Automatische sprachliche Umformung ist keine individuelle fachliche Freigabe aller Fragen; komplexe Formulierungen können weiterhin sperrig sein.
+- Alarmierungsregeln, Firebase und Abfrageprotokoll unverändert.

@@ -911,3 +911,18 @@ Version 5.23 – QM2 Firebase-Statusfix
 - QM2 synchronisiert die Firebase-Administrator-Sitzung beim Laden.
 - Statusänderungen (In Prüfung / Erledigt / Ablehnen), Löschen und Erledigungsgrund verwenden vor dem Schreiben einen aktuellen Firebase-ID-Token.
 - Verhindert 401 Permission denied nach Seitenwechsel bzw. bei noch nicht wiederhergestellter SDK-Session.
+
+
+Version 5.4 – Rettungsdienst (Testversion)
+- 1081 lokale medizinische Frage-IDs mit exaktem Textabgleich erfasst.
+- 665 mit Befund-/Themenlabel, 416 mit wörtlichem Fragekontext; keine fachliche Freigabe.
+- Ja/Nein ausdrücklich bestätigt/verneint; Unsicherheit im Originalwortlaut.
+- Verletzungsdetails nur im Verletzungszweig. Keine Änderung der Alarmierungsregeln oder Firebase-Konfiguration.
+- Browser- und medizinische Prüfung ausstehend. Nur Testeinsätze.
+
+
+Version 5.5 – Testversion
+- Priorisierte Einsatztexte in allen Kategorien, ohne feste Zeichenbegrenzung.
+- Eindeutig identifizierte Routineangaben werden nur im Kurztext ausgeblendet; übrige Angaben bleiben konservativ erhalten.
+- Separates Protokoll aller aktuell gespeicherten Antworten mit Fragetext, auch im Druck. Keine chronologische Änderungshistorie.
+- Alarmierungsregeln und Firebase unverändert. Keine fachliche Freigabe; nur Testbetrieb.

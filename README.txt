@@ -926,3 +926,11 @@ Version 5.5 – Testversion
 - Eindeutig identifizierte Routineangaben werden nur im Kurztext ausgeblendet; übrige Angaben bleiben konservativ erhalten.
 - Separates Protokoll aller aktuell gespeicherten Antworten mit Fragetext, auch im Druck. Keine chronologische Änderungshistorie.
 - Alarmierungsregeln und Firebase unverändert. Keine fachliche Freigabe; nur Testbetrieb.
+
+
+Version 5.6 – Testversion
+- Gemeinsame Kurztextfunktion für alle Kategorien; UNKLAR mit expliziten Satzbausteinen für Bewusstsein, Atmung, Krampf, Blutungen und weitere Beschwerden.
+- Schwangerschaft nutzt unverändert die Ausgabe 5.5.
+- Bekannte Befundlabels werden gruppiert; negative und unklare Antworten bleiben erhalten. Nicht eindeutig zugeordnete Fragen behalten ihren Kontext.
+- Keine vollständige individuelle sprachliche Zuordnung aller Katalogfragen; Browserprüfung und fachliche Freigabe ausstehend. Nur Testbetrieb.
+- Alarmierungsregeln, Firebase und Abfrageprotokoll unverändert.

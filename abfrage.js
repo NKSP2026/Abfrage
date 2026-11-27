@@ -1623,7 +1623,7 @@ function dispatchCompactFact55(q,v){
   if(v && typeof v==="object" && !Array.isArray(v)) return text+": "+JSON.stringify(v);
   return dispatchAnswerFact(q,v);
 }
-function dispatchText(resources,reasons,stichwort){
+function dispatchText55(resources,reasons,stichwort){
   const parts=[], used=new Set();
   const add=x=>{if(x!=null && String(x).trim())parts.push(String(x).trim());};
   const take=(id,label)=>{used.add(id);const v=answers[id];if(v!=null && String(v).trim())add(label?`${label}: ${v}`:v);};
@@ -1671,6 +1671,67 @@ function dispatchText(resources,reasons,stichwort){
   const hz=hazmatSummary();if(hz)add(`Gefahrgutlage: ${hz}`);
   if(answers.abfrage_bemerkung)add(`Zusatz: ${answers.abfrage_bemerkung}`);
   return [...new Set(parts)].join(" – ")||"Einsatz – weitere Angaben nicht verfügbar";
+}
+// V5.6: gemeinsame Kurztext-Ausgabe; unbekannte Katalogformulierungen bleiben explizit.
+function dispatchText(resources,reasons,stichwort){
+  if(category==='medizin' && answers.med_grund==='Geburt / Schwangerschaft') return dispatchText55(resources,reasons,stichwort);
+  const prefix=stichwort?.name||stichwort?.code||'Einsatz';
+  const old=dispatchText55(resources,reasons,stichwort).split(' – ');
+  const qs=dispatchQuestions55();
+  const active=qs.filter(q=>visible(q)&&Object.prototype.hasOwnProperty.call(answers,q.id));
+  const used=new Set(), main=[], extra=[], negatives=[], uncertain=[];
+  const push=(arr,t)=>{if(t&&!arr.includes(t))arr.push(t);};
+  const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a.at(-1);
+  const lower=t=>t.charAt(0).toLowerCase()+t.slice(1);
+  const exact=(id)=>active.find(q=>q.id===id && (medicalDispatch54[id]?.[0]===q.text || dispatchSourceTexts[id]===String(q.text).trim().replace(/[?!]+$/,'')));
+  const consume=(id,v)=>{if(exact(id)&&answers[id]===v){used.add(id);return true;}return false;};
+  let patient='';
+  if(category==='medizin'){
+    const d=answers.med_demografie||{}, count=answers.med_anzahl_genau||answers.med_personen;
+    patient=[count&&String(count)!=='1'?`${count} Betroffene`:'Pat.',d.gender?lower(String(d.gender)):'',d.age!=null&&String(d.age).trim()?`${d.age} J.`:''].filter(Boolean).join(' ');
+    ['med_demografie','med_personen','med_anzahl_genau'].forEach(id=>used.add(id));
+    if(answers.med_grund==='Unklares Geschehen'&&/UNKLAR/i.test(prefix))used.add('med_grund');
+    if(consume('unklar_01','Ja'))push(main,'aktuell ansprechbar');
+    if(consume('unklar_01','Nein'))push(main,'nicht wach und ansprechbar laut Angabe');
+    if(consume('unklar_10','Ja'))push(main,'Krampfanfall angegeben');
+    if(consume('unklar_06','Ja'))push(main,consume('unklar_03','Ja')?'Atemprobleme bei aktuell normaler Atmung':'Atemprobleme');
+    if(consume('unklar_05','Ja'))push(main,'Blutungen');
+    if(consume('unklar_04','Ja'))push(main,'sichtbare Verletzungen');
+    const chest=consume('unklar_07','Ja'), belly=consume('unklar_08','Ja');
+    if(chest||belly)push(extra,chest&&belly?'Brust- und Bauchschmerzen':chest?'Brustschmerzen':'Bauchschmerzen');
+    if(consume('unklar_09','Ja'))push(extra,'neurologische Auffälligkeiten');
+    consume('unklar_02','Ja');
+  }
+  // Bestehende Sonderangaben (Körperkarte, AF, Gefahrgut, Freitext) nicht verlieren.
+  const priorFacts=new Set(active.map(q=>dispatchCompactFact55(q,answers[q.id])));
+  const base=dispatchText55(resources,reasons,stichwort);
+  const tail=base.startsWith(prefix+' – ')?base.slice(prefix.length+3):base===prefix?'':base;
+  for(const t of tail.split(' – ')){
+    if(!t||priorFacts.has(t)||t===answers.med_grund&&used.has('med_grund'))continue;
+    if(category==='medizin'&&(t===answers.med_demografie?.gender||/^Alter .* J\.$|^1 Pat\.$| Betroffene$/.test(t)))continue;
+    push(main,t);
+  }
+  for(const q of active){
+    const v=answers[q.id];if(used.has(q.id)||dispatchRoutine55(q,v))continue;
+    const entry=medicalDispatch54[q.id], text=String(q.text||'').trim().replace(/[?!]+$/,'');
+    const verified=entry?.[0]===q.text;
+    const label=verified&&entry[2]==='label'?entry[1]:null;
+    const mapped=dispatchLabels[q.id]&&dispatchSourceTexts[q.id]===text;
+    const critical=dispatchPriority55(q,v)===0;
+    if(v==='Ja'&&label){push(critical?main:extra,label.replace(/^Zusätzlich /i,''));continue;}
+    if(v==='Nein'&&label){push(negatives,label);continue;}
+    if(/^(unklar|unsicher|unbekannt)/i.test(String(v))&&label){push(uncertain,label);continue;}
+    if(mapped){push(v==='Nein'?negatives:v==='Ja'?(critical?main:extra):uncertain,dispatchCompactFact55(q,v));continue;}
+    if(q.id==='med_grund'||q.id==='erkrankung_typ'){push(main,String(v));continue;}
+    const fact=dispatchCompactFact55(q,v);
+    if(fact)push(critical?main:extra,fact);
+  }
+  const sentences=[];
+  if(patient||main.length)sentences.push([patient,join(main)].filter(Boolean).join(', '));
+  if(extra.length)sentences.push((sentences.length?'Zusätzlich ':'')+join(extra));
+  if(negatives.length)sentences.push('Verneint: '+join(negatives));
+  if(uncertain.length)sentences.push('Unklar: '+join(uncertain));
+  return prefix+(sentences.length?' – '+sentences.map(t=>t.replace(/[.]+$/,'')).join('. ')+'.':'');
 }
 function alarmierungVorschlag(reasons,resources){
   const out={rtw:false,nef:reasons.length>0,feuerwehr:resources.length>0,polizei:false,hinweise:[]};
